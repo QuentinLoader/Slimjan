@@ -146,6 +146,7 @@ export async function initializePaystackTransaction({
       Authorization: `Bearer ${key}`,
       "Content-Type": "application/json",
     },
+    signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
     body: JSON.stringify({
       email,
       amount: Number(amountCents),
@@ -190,6 +191,7 @@ export async function verifyPaystackTransaction({
       headers: {
         Authorization: `Bearer ${key}`,
       },
+      signal: typeof AbortSignal?.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
     }
   );
 

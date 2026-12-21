@@ -13,9 +13,9 @@ import {
   verifyPaystackTransaction,
 } from "../services/paystack.service.js";
 
-function buildCallbackUrl(env = process.env) {
+function buildAppUrl(path, env = process.env) {
   const base = String(env.APP_URL || "https://youscan.addvision.co.za").trim().replace(/\/+$/, "");
-  return `${base}/payment-return`;
+  return `${base}${path}`;
 }
 
 export function createBillingRouter({
@@ -47,7 +47,8 @@ export function createBillingRouter({
             reference: String(reference),
             secretKey: env.PAYSTACK_SECRET_KEY,
           });
-          if (String(verifiedData?.status || "").toLowerCase() === "success") {
+          const verifiedStatus = String(verifiedData?.status || "").toLowerCase();
+          if (["success", "failed", "abandoned"].includes(verifiedStatus)) {
             await finalizePaystackPayment({
               paystackData: verifiedData,
               rawPayload: { event: "verify.fallback", data: verifiedData },
@@ -73,6 +74,7 @@ export function createBillingRouter({
       return res.json({
         confirmed: confirmation.confirmed,
         plan_code: confirmation.plan_code,
+        status: confirmation.status,
       });
     } catch (error) {
       return res.status(error instanceof BillingStatusError ? error.status : 500).json({
@@ -117,40 +119,40 @@ export function createBillingRouter({
         return res.status(500).json({ error: "Payment configuration error" });
       }
 
-      const userResult = await dbPool.query(
-        `SELECT id, email FROM users WHERE id = $1 LIMIT 1`,
-        [user.userId]
-      );
+      /*
+       * Run user email lookup and supersede of stale pending transactions in parallel
+       * to minimize checkout initialization latency.
+       */
+      const [userResult] = await Promise.all([
+        dbPool.query(
+          `SELECT id, email FROM users WHERE id = $1 LIMIT 1`,
+          [user.userId]
+        ),
+        dbPool.query(
+          `UPDATE payment_transactions
+           SET status = CASE
+                 WHEN created_at <= NOW() - INTERVAL '15 minutes' THEN 'expired'
+                 ELSE 'cancelled'
+               END,
+               processed_at = NOW(),
+               updated_at = NOW()
+           WHERE user_id = $1
+             AND status = 'pending'
+             AND processed_at IS NULL`,
+          [user.userId]
+        ),
+      ]);
       const dbUser = userResult.rows[0];
       if (!dbUser?.email) {
         return res.status(404).json({ error: "User email not found" });
       }
 
-      /*
-       * Supersede any prior uncompleted pending transactions for this user so
-       * switching plans or navigating back never locks checkout. If a superseded
-       * transaction is still completed in another tab, the signed Paystack webhook
-       * will still honor a genuine charge.success event.
-       */
-      await dbPool.query(
-        `UPDATE payment_transactions
-         SET status = CASE
-               WHEN created_at <= NOW() - INTERVAL '15 minutes' THEN 'expired'
-               ELSE 'cancelled'
-             END,
-             processed_at = NOW(),
-             updated_at = NOW()
-         WHERE user_id = $1
-           AND status = 'pending'
-           AND processed_at IS NULL`,
-        [user.userId]
-      );
-
       const amountCents = Number(plan.price_cents);
       const currency = String(pricing.currency || "ZAR").trim().toUpperCase();
       const nowMs = Date.now();
       const transactionReference = `YOUSCAN_${user.userId}_${planCode}_${nowMs}`;
-      const callbackUrl = buildCallbackUrl(env);
+      const callbackUrl = buildAppUrl("/payment-return", env);
+      const cancelUrl = buildAppUrl("/payment-cancelled", env);
 
       const initialized = await initializeTransaction({
         email: dbUser.email,
@@ -162,6 +164,7 @@ export function createBillingRouter({
           user_id: user.userId,
           plan_code: planCode,
           plan_name: plan.name,
+          cancel_action: cancelUrl,
         },
         secretKey,
       });

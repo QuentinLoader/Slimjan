@@ -326,11 +326,12 @@ test("Billing create-payment initializes Paystack checkout and verify fallback c
       req.user = { userId: 42 };
       next();
     },
-    initializeTransaction: async ({ email, amountCents, currency, reference, callbackUrl }) => {
+    initializeTransaction: async ({ email, amountCents, currency, reference, callbackUrl, metadata }) => {
       assert.equal(email, "customer@example.test");
       assert.equal(amountCents, 4850);
       assert.equal(currency, "ZAR");
       assert.equal(callbackUrl, "https://youscan.addvision.co.za/payment-return");
+      assert.equal(metadata.cancel_action, "https://youscan.addvision.co.za/payment-cancelled");
       initializedReference = reference;
       return {
         authorizationUrl: "https://checkout.paystack.com/synthetic-access",
@@ -369,7 +370,7 @@ test("Billing create-payment initializes Paystack checkout and verify fallback c
     );
     assert.equal(statusRes.status, 200);
     const statusBody = await statusRes.json();
-    assert.deepEqual(statusBody, { confirmed: true, plan_code: "MONTHLY_25" });
+    assert.deepEqual(statusBody, { confirmed: true, plan_code: "MONTHLY_25", status: "success" });
     assert.equal(db.calls.filter((c) => c.sql.startsWith("UPDATE users")).length, 1);
   } finally {
     await server.close();
