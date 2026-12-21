@@ -83,6 +83,8 @@ export async function applyPlanOrCredits(client, userId, planCode) {
            credits_remaining = CASE
              WHEN plan_code = 'PRO_YEAR_UNLIMITED' AND subscription_status = 'active' AND renewal_date > NOW()
              THEN NULL
+             WHEN plan_code = 'FREE'
+             THEN GREATEST(0, 15 - COALESCE(lifetime_parses_used, 0)) + 10
              ELSE COALESCE(credits_remaining, 0) + 10
            END
        WHERE id = $1`,
@@ -96,7 +98,13 @@ export async function applyPlanOrCredits(client, userId, planCode) {
       `UPDATE users
        SET plan_code = $2,
            subscription_status = 'active',
-           credits_remaining = 25,
+           credits_remaining = CASE
+             WHEN plan_code = 'FREE'
+             THEN GREATEST(0, 15 - COALESCE(lifetime_parses_used, 0)) + 25
+             WHEN plan_code = 'PAYG_10' OR (plan_code = 'MONTHLY_25' AND subscription_status = 'active' AND renewal_date > NOW())
+             THEN COALESCE(credits_remaining, 0) + 25
+             ELSE 25
+           END,
            credits_per_cycle = 25,
            renewal_date = CASE WHEN plan_code = $2 AND renewal_date > NOW()
              THEN renewal_date ELSE NOW() END + INTERVAL '1 month'

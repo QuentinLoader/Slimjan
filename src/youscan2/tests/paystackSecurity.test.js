@@ -272,7 +272,9 @@ test("Valid live Paystack charge.success applies PAYG_10 credits and duplicate w
     const first = await fetch(`${server.baseUrl}/paystack/webhook`, { method: "POST", headers, body });
     assert.equal(first.status, 200);
     assert.equal(await first.text(), "OK");
-    assert.equal(db.calls.filter((c) => c.sql.startsWith("UPDATE users")).length, 1);
+    const userUpdates = db.calls.filter((c) => c.sql.startsWith("UPDATE users"));
+    assert.equal(userUpdates.length, 1);
+    assert.equal(userUpdates[0].sql.includes("GREATEST(0, 15 - COALESCE(lifetime_parses_used, 0)) + 10"), true);
     assert.equal(db.state.rows[0].authorization_code, "AUTH_synthetic123");
 
     const second = await fetch(`${server.baseUrl}/paystack/webhook`, { method: "POST", headers, body });
