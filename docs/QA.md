@@ -43,7 +43,7 @@ Live financial correctness remains a separate acceptance gate from mocked tests 
 
 ## Renewal acceptance
 
-Check monthly and annual warnings at seven days, three days and exact expiry. Expired subscriptions retain their plan/history and receive no fresh FREE allowance. Confirm that the current-plan renewal button creates the normal Ozow form, an unsuccessful/pending payment changes no entitlement, and only the signed successful webhook extends the term. Replay must not extend it again. PAYG remains once-off. Payment return must stay pending until the matching owned transaction is confirmed. Use synthetic automated coverage; any real payment requires deliberate customer acceptance.
+Check monthly and annual warnings at seven days, three days and exact expiry. Expired subscriptions retain their plan/history and receive no fresh FREE allowance. Confirm that the current-plan renewal button initializes Paystack checkout, an unsuccessful/pending payment changes no entitlement, and only the verified successful Paystack payment extends the term or adds credits (carrying over unused FREE/existing credits). Replay must not extend or credit again. PAYG remains once-off. Payment return must stay pending until the matching owned transaction is confirmed. Use synthetic automated coverage; any real payment requires deliberate customer acceptance.
 
 ## Other known limits
 

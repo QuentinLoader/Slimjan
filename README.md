@@ -23,7 +23,7 @@ The supported bank registry covers ABSA, FNB, Capitec, Standard Bank, Nedbank, D
 | `POST /api/v2/parse` | Authenticated AI-only processing |
 | `POST /api/v2/parse/export` | Export authorization and first-export usage recording |
 | `/api/v2/reviews` | Authenticated, user-scoped review history |
-| `/auth`, `/usage`, `/billing`, `/ozow`, `/api/admin`, `/pricing` | Existing account, usage, payment and administration services |
+| `/auth`, `/usage`, `/billing`, `/paystack`, `/api/admin`, `/pricing` | Account, usage, Paystack billing/webhook and administration services |
 
 The retired `/parse` endpoint is not mounted. There is one application entry point: `src/server.js`.
 

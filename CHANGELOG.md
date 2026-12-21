@@ -1,5 +1,13 @@
 # Change history
 
+## 21 December 2026 - Paystack migration, credit carryover & security hardening
+
+- Replaced Ozow payment routes, webhooks, and security utilities with Paystack (`POST /billing/create-payment`, HMAC-SHA512 `POST /paystack/webhook`, and server-side `/transaction/verify` fallback on `GET /billing/payment-status`).
+- Added non-destructive `payment_transactions` schema migration integrated into Railway pre-deploy (`scripts/migrate-operations.js`) while preserving historical `ozow_transactions`.
+- Added multi-app Paystack safety (`YOUSCAN_` transaction references and `200 IGNORED_OTHER_APP` for other apps sharing the same Paystack account), `cancel_action` redirect metadata, parallelized checkout init queries, and 15s upstream timeouts.
+- Fixed credit carryover so upgrading from `FREE` or topping up `PAYG_10` / active `MONTHLY_25` preserves unused remaining credits.
+- Upgraded `multer` to `2.x` and resolved all production `npm audit` vulnerabilities (0 remaining).
+
 ## 1 November 2026 - 12-bank SA support, reverse-chronological validation, opt-in extraction optimizations & billing guards
 
 - Expanded supported South African bank registry and brand/legal aliases to 12 banks (added Investec, TymeBank, African Bank, Sasfin, Bank Zero and Bidvest Bank).

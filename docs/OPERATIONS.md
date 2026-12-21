@@ -15,7 +15,7 @@
 | `YOUSCAN_V2_AI_EXTRACTION_MIN_CONFIDENCE`, `YOUSCAN_V2_AI_EXTRACTION_FIELD_MIN_CONFIDENCE` | Existing thresholds; default 0.95; do not lower just to suppress review |
 | `YOUSCAN_V2_COMPACT_SCHEMA_ENABLED`, `YOUSCAN_V2_NATIVE_FAST_PATH_ENABLED` | Optional extraction optimizations (compact row-level schema and native PDF text fast-path with automatic Vision fallback) |
 | `APP_URL`, `RESEND_API_KEY` | Email verification and password reset |
-| `OZOW_SITE_CODE`, `OZOW_PRIVATE_KEY`, `OZOW_ALLOW_TEST_PAYMENTS` | Existing payment/webhook settings |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_ALLOW_TEST_PAYMENTS` | Paystack live/test secret key and test-payment guard (default `false`) |
 | `YOUSCAN_ADMIN_EMAILS` | Existing server-side administration allowlist |
 | `YOUSCAN_V2_REVIEW_PERSISTENCE_ENABLED`, `YOUSCAN_V2_REVIEW_ENCRYPTION_KEY` | Optional encrypted review persistence; key must decode to 32 bytes |
 | `OPERATIONS_RETENTION_DAYS` | Operational cleanup policy, default 90; range 30-365; manual or externally scheduled cleanup |
@@ -28,7 +28,7 @@ The retired classifier flag does not control current AI extraction and is not re
 
 Both repositories use `main`. Push tested commits; configure Railway backend source to `QuentinLoader/youscan_bank-statement-csv-ui-backend`, branch `main`. Frontend source is `QuentinLoader/youscan-finance-frontend`, branch `main`; production publishing is on Vercel (`youscan-frontend`) with custom domain `youscan.addvision.co.za`.
 
-Railway pre-deploy runs `node scripts/migrate-operations.js` on each release. It creates the operational tables idempotently and verifies dashboard queries before new code starts. A failed migration stops the release; do not drop the tables during rollback. For local database setup, run this command before using Admin operations.
+Railway pre-deploy runs `node scripts/migrate-operations.js` on each release. It creates the operational, administrator, and `payment_transactions` tables idempotently and verifies dashboard queries before new code starts. A failed migration stops the release; do not drop the tables during rollback. For local database setup, run this command before using Admin operations.
 
 Confirm the exact commit in Railway and successful startup. Check `/health/routes`, confirm `/api/v2/parse` is listed and `/parse` is absent, then perform authenticated availability and original-statement acceptance tests. For the frontend, verify the published asset and visible status text. A push alone is not deployment verification.
 
