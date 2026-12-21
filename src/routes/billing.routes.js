@@ -149,7 +149,7 @@ export function createBillingRouter({
       const amountCents = Number(plan.price_cents);
       const currency = String(pricing.currency || "ZAR").trim().toUpperCase();
       const nowMs = Date.now();
-      const transactionReference = `${user.userId}_${planCode}_${nowMs}`;
+      const transactionReference = `YOUSCAN_${user.userId}_${planCode}_${nowMs}`;
       const callbackUrl = buildCallbackUrl(env);
 
       const initialized = await initializeTransaction({

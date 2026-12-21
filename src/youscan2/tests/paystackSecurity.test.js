@@ -285,6 +285,32 @@ test("Valid live Paystack charge.success applies PAYG_10 credits and duplicate w
   }
 });
 
+test("Paystack webhook cleanly ignores signed events belonging to other apps on the same Paystack account", async () => {
+  const db = createMockDb();
+  const silentLogger = { info() {}, warn() {}, error() {} };
+  const server = await startServer(
+    "/paystack",
+    createPaystackWebhookRouter({ dbPool: db, env: { PAYSTACK_SECRET_KEY: secretKey }, logger: silentLogger })
+  );
+
+  try {
+    const body = JSON.stringify(chargeSuccessEvent({ reference: "TAXSNAP-ts-179784831-1", amount: 6900 }));
+    const res = await fetch(`${server.baseUrl}/paystack/webhook`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-paystack-signature": computePaystackSignature(body, secretKey),
+      },
+      body,
+    });
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "IGNORED_OTHER_APP");
+    assert.equal(db.calls.length, 0);
+  } finally {
+    await server.close();
+  }
+});
+
 test("Billing create-payment initializes Paystack checkout and verify fallback confirms pending transaction", async () => {
   const db = createMockDb();
   const silentLogger = { info() {}, warn() {}, error() {} };

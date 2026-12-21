@@ -5,7 +5,10 @@ import {
   safePaystackEventSummary,
   verifyPaystackWebhookSignature,
 } from "../utils/paystackSecurity.js";
-import { finalizePaystackPayment } from "../services/paystack.service.js";
+import {
+  finalizePaystackPayment,
+  isYouScanReference,
+} from "../services/paystack.service.js";
 
 export function createPaystackWebhookRouter({
   dbPool = pool,
@@ -46,6 +49,13 @@ export function createPaystackWebhookRouter({
       if (payload?.event !== "charge.success") {
         logger.info("Paystack non-charge.success event ignored", safePaystackEventSummary(payload));
         return res.status(200).send("IGNORED");
+      }
+
+      // Shared Paystack account support (e.g. TaxSnap / Vula): acknowledge
+      // signed events belonging to other apps cleanly with 200 OK.
+      if (!isYouScanReference(payload?.data?.reference)) {
+        logger.info("Paystack event for another app ignored", safePaystackEventSummary(payload));
+        return res.status(200).send("IGNORED_OTHER_APP");
       }
 
       try {

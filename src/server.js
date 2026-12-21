@@ -11,6 +11,7 @@ import rateLimit from "express-rate-limit";
 // Route & Webhook Imports
 import paystackWebhook from "./webhooks/paystack.webhook.js";
 import billingRoutes from "./routes/billing.routes.js";
+import { ensurePaymentTransactionsTable } from "./billing/ensureSchema.js";
 import authRoutes from "./routes/auth.routes.js";
 import usageRoutes from "./routes/usage.routes.js";
 import { PRICING } from "./config/pricing.js";
@@ -130,6 +131,7 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 8080;
+void ensurePaymentTransactionsTable();
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`🚀 YouScan running on port ${PORT}`);
 });

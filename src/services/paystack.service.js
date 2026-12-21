@@ -4,8 +4,16 @@ import { safePaystackEventSummary } from "../utils/paystackSecurity.js";
 
 const PAYSTACK_API_BASE = "https://api.paystack.co";
 
-export function parseTransactionReference(reference) {
+export function isYouScanReference(reference) {
   const value = String(reference || "").trim();
+  return /^(?:YOUSCAN_)?\d+_[A-Z0-9_]+_\d+$/.test(value);
+}
+
+export function parseTransactionReference(reference) {
+  let value = String(reference || "").trim();
+  if (value.startsWith("YOUSCAN_")) {
+    value = value.slice("YOUSCAN_".length);
+  }
   const firstUnderscore = value.indexOf("_");
   const lastUnderscore = value.lastIndexOf("_");
 
